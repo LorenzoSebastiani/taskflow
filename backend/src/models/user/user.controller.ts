@@ -27,8 +27,8 @@ export class UserController {
 
   @HttpCode(200)
   @Post('/user/login')
-  async login(@Body() email: string, password: string) {
-    return this.userService.login(email, password);
+  async login(@Body() body: {email: string; password: string}) {
+    return this.userService.login(body.email, body.password);
   }
 
   @HttpCode(200)

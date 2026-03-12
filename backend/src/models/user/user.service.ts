@@ -1,10 +1,10 @@
-import {ConflictException, Injectable, NotFoundException} from '@nestjs/common';
+import {ConflictException, HttpException, Injectable, NotFoundException} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {User} from './entity/user.entity';
 import {Repository} from 'typeorm';
 import {CreateUserDto} from './dto/create-user.dto';
 import {UpdateUserDto} from './dto/update-user.dto';
-import bcrypt from 'node_modules/bcryptjs';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class UserService {
@@ -18,6 +18,7 @@ export class UserService {
     try {
       return await this.repository.find();
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error('ERRORE NEL findAll >> UserService', error);
     }
   }
@@ -27,6 +28,7 @@ export class UserService {
     try {
       return this.repository.findOne({where: {id: id}});
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error('ERRORE NEL findOne >> UserService', error);
     }
   }
@@ -34,13 +36,14 @@ export class UserService {
   // POST
   async create(body: CreateUserDto) {
     try {
-      const hashedPassword = bcrypt.hash(body.password, 10);
+      const hashedPassword = await bcrypt.hash(body.password, 10);
       if ((await this.checkExsistingUserByEmail(body.email)) === true) {
         throw new ConflictException("Utente già esistente con l'email inserita!");
       } else if ((await this.checkExsistingUserByUsername(body.username)) === true) {
         throw new ConflictException("Utente già esistente con l'username inserito!");
-      } else return this.repository.save({...body, password: hashedPassword as any});
+      } else return this.repository.save({...body, password: hashedPassword});
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error('ERRORE NEL create >> UserService', error);
     }
   }
@@ -53,10 +56,11 @@ export class UserService {
       } else if (body.username && (await this.checkExsistingUserByUsername(body.username)) === true) {
         throw new ConflictException("Utente già esistente con l'username inserito!");
       } else if (body.password) {
-        const hashedPassword = bcrypt.hash(body.password, 10);
-        return this.repository.update(id, {...body, password: hashedPassword as any});
+        const hashedPassword = await bcrypt.hash(body.password, 10);
+        return this.repository.update(id, {...body, password: hashedPassword});
       } else return this.repository.update(id, body);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error('ERRORE NEL patch >> UserService', error);
     }
   }
@@ -66,6 +70,7 @@ export class UserService {
     try {
       return this.repository.delete(id);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error('ERRORE NEL delete >> UserService', error);
     }
   }
